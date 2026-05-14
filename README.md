@@ -88,7 +88,7 @@ the stock layout, which you'll customize in the following steps.
 
 ### 4. Link SOCD Functionality
 
-Copy `socd.h` and `socd.c` from this repository into your keymap directory in the QMK checkout. They are
+Copy `socd.h` and `socd.c` from `src/` in this repository into your keymap directory in the QMK checkout. They are
 keyboard-agnostic, no per-board changes needed.
 
 Add to your keymap's `rules.mk`:
@@ -120,7 +120,7 @@ static const uint16_t socd_dir_alias[SOCD_DIR_COUNT] = {
 };
 ```
 
-Edit these arrays in `socd.c` to match your control scheme. Keycode reference:
+Edit these arrays in `src/socd.c` to match your control scheme. Keycode reference:
 https://docs.qmk.fm/keycodes - UI version at https://yanfali.github.io/keycodes/
 
 ### 6. Integration Points
