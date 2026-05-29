@@ -4,3 +4,4 @@ VIA_ENABLE = yes
 
 # compile the 4-way SOCD module
 SRC += socd.c
+SRC += socd_rgb_indicators.c

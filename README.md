@@ -22,6 +22,16 @@ Allows cross-axis (diagonal) inputs while preventing opposing (same-axis) confli
 - **Example**: Hold Left, press Down → Down is `ACTIVE`, Left becomes `SUPPRESSED`.
 - **Example**: Release Down → Left automatically recovers and becomes `ACTIVE` again.
 
+## Usage & Default Keybindings (Keychron V1)
+
+When using the provided Keychron V1 keymap (`kc-v1-src`), the SOCD resolver is controlled via the following keyboard shortcuts:
+
+| Action                 | Shortcut          | Description                                                                                                                                                          |
+| ---------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Toggle SOCD On/Off** | `Fn + RightCtrl`  | Enable or disable SOCD filtering.                                                                                                                                    |
+| **Toggle Input Mode**  | `Fn + Space`      | Switch layout mode: Mode 0 ↔ Mode 1.                                                                                                                                 |
+| **Toggle Axis Mode**   | `Fn + Down Arrow` | Switch SOCD behavior: 4-way (emulate strict physical gate, reccomended for TGM1-3) ↔ 2-way (allow cross-axis/diagonals, reccomended for TGM4 or other modern games). |
+
 ## Setup Guide
 
 You are about to flash custom firmware to your keyboard. Before starting,
@@ -183,7 +193,25 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 
 Place these keycodes on any layer in your keymap (e.g. your Fn layer).
 
-### 7. Build & Flash
+### 7. (Optional) LED Indicators
+
+If your keyboard supports `RGB_MATRIX`, you can copy `socd_rgb_indicators.h` and `socd_rgb_indicators.c` into your keymap directory to visually indicate the active SOCD state. The default behavior is:
+
+- **Spacebar** lit: Input mode 1 active.
+- **Down Arrow** lit: Input mode 0 active.
+- **Fn** lit: 2-way mode active.
+- **RightCtrl** lit: 4-way mode active.
+- **No keys** lit: SOCD disabled.
+
+To integrate this:
+
+1. Add `socd_rgb_indicators.c` to your `rules.mk`:
+   ```mk
+   SRC += socd_rgb_indicators.c
+   ```
+2. Note that the LED indices are keyboard-specific and hardcoded in `socd_rgb_indicators.c`. To adapt them to your keyboard, find your keyboard's LED map in its `info.json` or source files in the [QMK Keyboards Directory](https://github.com/qmk/qmk_firmware/tree/master/keyboards).
+
+### 8. Build & Flash
 
 `./mv.sh` prints the exact commands to run after copying files.
 
@@ -214,11 +242,13 @@ prints the commands to build and flash:
 
 ```
 keyboards/keychron/v1/ansi_encoder/keymaps/tgm_socd/
-├── config.h     — SOCD toggle keycode define
-├── keymap.c     — 4-layer keymap, encoder bindings, SOCD integration
-├── rules.mk     — Feature flags (VIA, extra source files)
-├── socd.h       — SOCD resolver API
-└── socd.c       — SOCD resolver implementation
+├── config.h                 — SOCD toggle keycode define
+├── keymap.c                 — 4-layer keymap, encoder bindings, SOCD integration
+├── rules.mk                 — Feature flags (VIA, extra source files)
+├── socd_rgb_indicators.h    — SOCD RGB API
+├── socd_rgb_indicators.c    — SOCD RGB Implementation
+├── socd.h                   — SOCD resolver API
+└── socd.c                   — SOCD resolver implementation
 ```
 
 ## VIA Integration

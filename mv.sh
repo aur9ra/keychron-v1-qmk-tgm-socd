@@ -19,9 +19,14 @@ KEYBOARD_PATH="${KEYBOARD_PATH:-keychron/v1/ansi_encoder}"
 KB_SRC="${KB_SRC:-kc-v1-src}"
 KEYMAP_DIR="$QMK_DIR/keyboards/$KEYBOARD_PATH/keymaps/tgm_socd"
 mkdir -p "$KEYMAP_DIR"
-cp "$SCRIPT_DIR"/"$KB_SRC"/config.h "$SCRIPT_DIR"/"$KB_SRC"/keymap.c \
-  "$SCRIPT_DIR"/"$KB_SRC"/rules.mk "$SCRIPT_DIR"/src/socd.c \
-  "$SCRIPT_DIR"/src/socd.h "$KEYMAP_DIR/"
+cp "$SCRIPT_DIR"/"$KB_SRC"/config.h \
+   "$SCRIPT_DIR"/"$KB_SRC"/keymap.c \
+   "$SCRIPT_DIR"/"$KB_SRC"/rules.mk \
+   "$SCRIPT_DIR"/"$KB_SRC"/socd_rgb_indicators.c \
+   "$SCRIPT_DIR"/"$KB_SRC"/socd_rgb_indicators.h \
+   "$SCRIPT_DIR"/src/socd.c \
+   "$SCRIPT_DIR"/src/socd.h \
+   "$KEYMAP_DIR/"
 echo "Files successfully copied to $KEYMAP_DIR."
 echo "Run from your QMK checkout to compile/flash:"
 echo ""
