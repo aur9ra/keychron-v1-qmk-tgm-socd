@@ -6,10 +6,14 @@
 // marks all other held directions STALE, they cannot fire until the
 // player fully releases and re-presses, matching a physical 4-way stick
 //
+// two input modes define which keycodes map to each direction.
+// toggle between modes at runtime with socd_toggle_input_mode().
+//
 // Integration:
-//   - socd_init()          from keyboard_post_init_user()
-//   - socd_process(kc, r)  from process_record_user()
-//   - socd_toggle()        bound to a key or layer combo
+//   - socd_init()              from keyboard_post_init_user()
+//   - socd_process(kc, r)      from process_record_user()
+//   - socd_toggle()            bound to a key or layer combo
+//   - socd_toggle_input_mode() bound to a key or layer combo
 
 #pragma once
 
@@ -25,8 +29,11 @@ typedef enum socd_dir {
     SOCD_DIR_COUNT
 } socd_dir_t;
 
-void socd_init(void);
-bool socd_get_enabled(void);
-void socd_set_enabled(bool enabled);
-void socd_toggle(void);
-bool socd_process(uint16_t keycode, keyrecord_t *record);
+void     socd_init(void);
+bool     socd_get_enabled(void);
+void     socd_set_enabled(bool enabled);
+void     socd_toggle(void);
+void     socd_toggle_input_mode(void);
+uint8_t  socd_get_input_mode(void);
+uint16_t socd_get_dir_kc(socd_dir_t dir);
+bool     socd_process(uint16_t keycode, keyrecord_t *record);

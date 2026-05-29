@@ -15,8 +15,8 @@
 // a STALE direction never reactivates on release, the player must let go
 // and press again, matching a physical 4-way gate (no diags)
 //
-// configure tracked keys and aliases in socd_dir_to_kc[] and
-// socd_dir_alias[] below
+// two input modes are defined at compile time in socd_mode_keycodes[][]
+// toggle between them at runtime via socd_toggle_input_mode()
 
 #include "socd.h"
 #include "quantum.h"
@@ -25,8 +25,6 @@
 // per-direction state
 // ---------------------------------------------------------------------------
 
-// TODO: make the state machine better for 2 way vs 4 way T_T
-
 typedef enum {
     SOCD_FREE,    // not held
     SOCD_ACTIVE,  // held, not stale
@@ -34,44 +32,94 @@ typedef enum {
 } socd_dir_state_t;
 
 static bool socd_enabled = false;
-// TODO: static bool two_way_enabled = false;
 
 // at most one entry can be SOCD_ACTIVE at any time
 static socd_dir_state_t socd_state[SOCD_DIR_COUNT];
 
-// which keycode the host currently sees as pressed. SOCD_DIR_COUNT = neutral.
-static socd_dir_t socd_registered_dir = SOCD_DIR_COUNT;
+// which keycode activated each direction (KC_NO if none)
+static uint16_t socd_active_kc[SOCD_DIR_COUNT];
+
+// which keycode the host currently sees as pressed (KC_NO = neutral)
+static uint16_t socd_registered_kc = KC_NO;
 
 // ---------------------------------------------------------------------------
-// QMK keycodes -> SOCD directions
+// input modes: configurable keycode sets
 //
 // keycode reference: https://docs.qmk.fm/keycodes
 //                    https://yanfali.github.io/keycodes/
 // ---------------------------------------------------------------------------
 
-// primary keycodes per direction
-// up, down, left, right
-static const uint16_t socd_dir_to_kc[SOCD_DIR_COUNT] = {
-    KC_UP, KC_DOWN, KC_LEFT, KC_RIGHT
+// mode 0: standard arrow keys
+// mode 1: space (up) + arrows (down/left/right)
+// add or edit modes here to change available keybindings
+static const uint16_t socd_mode_keycodes[2][SOCD_DIR_COUNT] = {
+    { KC_UP,   KC_DOWN, KC_LEFT, KC_RIGHT },  // mode 0
+    { KC_SPC,  KC_DOWN, KC_LEFT, KC_RIGHT },  // mode 1
 };
 
-// alias keycodes per direction
-// for world rule freaks or classic rule freaks take your pick
-// TODO: recognize alias inputs rather than simple bool
-// to dispatch/undispatch proper inputs
-// but it's 2:50 and my girlfriend might do this and more for me :)
-// because i haven't written c in years and i'm totally slogging through this
-//
-// KC_NO means no alias for that direction
-static const uint16_t socd_dir_alias[SOCD_DIR_COUNT] = {
-    KC_SPC, KC_NO, KC_NO, KC_NO
-};
+// active mode index (0 or 1)
+static uint8_t socd_input_mode = 0;
 
 static int8_t socd_kc_to_dir(uint16_t keycode) {
-    for (int8_t i = 0; i < SOCD_DIR_COUNT; i++) {
-        if (keycode == socd_dir_to_kc[i] || keycode == socd_dir_alias[i]) return i;
+    const uint16_t *mode = socd_mode_keycodes[socd_input_mode];
+    for (uint8_t i = 0; i < SOCD_DIR_COUNT; i++) {
+        if (keycode == mode[i]) return (int8_t)i;
     }
     return -1;
+}
+
+// ---------------------------------------------------------------------------
+// internal helpers
+// ---------------------------------------------------------------------------
+
+// clear all directional state and release any registered keycode
+static void socd_reset_state(void) {
+    if (socd_registered_kc != KC_NO) {
+        unregister_code(socd_registered_kc);
+    }
+    for (uint8_t i = 0; i < SOCD_DIR_COUNT; i++) {
+        socd_state[i]     = SOCD_FREE;
+        socd_active_kc[i] = KC_NO;
+    }
+    socd_registered_kc = KC_NO;
+}
+
+// record a directional press: activate this direction, stale all other held directions
+static void socd_apply_press(uint8_t dir, uint16_t keycode) {
+    socd_state[dir]     = SOCD_ACTIVE;
+    socd_active_kc[dir] = keycode;
+    for (uint8_t i = 0; i < SOCD_DIR_COUNT; i++) {
+        if (i != dir && socd_state[i] != SOCD_FREE) {
+            socd_state[i] = SOCD_STALE;
+        }
+    }
+}
+
+// record a directional release
+static void socd_apply_release(uint8_t dir) {
+    socd_state[dir]     = SOCD_FREE;
+    socd_active_kc[dir] = KC_NO;
+}
+
+// find the active direction (if any) and sync to host
+static void socd_resolve_and_sync(void) {
+    uint16_t new_kc = KC_NO;
+    for (uint8_t i = 0; i < SOCD_DIR_COUNT; i++) {
+        if (socd_state[i] == SOCD_ACTIVE) {
+            new_kc = socd_active_kc[i];
+            break;
+        }
+    }
+
+    if (new_kc != socd_registered_kc) {
+        if (socd_registered_kc != KC_NO) {
+            unregister_code(socd_registered_kc);
+        }
+        if (new_kc != KC_NO) {
+            register_code(new_kc);
+        }
+        socd_registered_kc = new_kc;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -79,11 +127,9 @@ static int8_t socd_kc_to_dir(uint16_t keycode) {
 // ---------------------------------------------------------------------------
 
 void socd_init(void) {
-    socd_enabled = false;
-    for (uint8_t i = 0; i < SOCD_DIR_COUNT; i++) {
-        socd_state[i] = SOCD_FREE;
-    }
-    socd_registered_dir = SOCD_DIR_COUNT;
+    socd_enabled    = false;
+    socd_input_mode = 0;
+    socd_reset_state();
 }
 
 bool socd_get_enabled(void) {
@@ -92,19 +138,27 @@ bool socd_get_enabled(void) {
 
 void socd_set_enabled(bool enabled) {
     if (socd_enabled && !enabled) {
-        if (socd_registered_dir < SOCD_DIR_COUNT) {
-            unregister_code(socd_dir_to_kc[socd_registered_dir]);
-        }
+        socd_reset_state();
     }
     socd_enabled = enabled;
-    for (uint8_t i = 0; i < SOCD_DIR_COUNT; i++) {
-        socd_state[i] = SOCD_FREE;
-    }
-    socd_registered_dir = SOCD_DIR_COUNT;
 }
 
 void socd_toggle(void) {
     socd_set_enabled(!socd_enabled);
+}
+
+void socd_toggle_input_mode(void) {
+    socd_reset_state();
+    socd_input_mode = (socd_input_mode == 0) ? 1 : 0;
+}
+
+uint8_t socd_get_input_mode(void) {
+    return socd_input_mode;
+}
+
+uint16_t socd_get_dir_kc(socd_dir_t dir) {
+    if (dir >= SOCD_DIR_COUNT) return KC_NO;
+    return socd_mode_keycodes[socd_input_mode][dir];
 }
 
 // ---------------------------------------------------------------------------
@@ -117,34 +171,18 @@ bool socd_process(uint16_t keycode, keyrecord_t *record) {
     int8_t dir = socd_kc_to_dir(keycode);
     if (dir < 0) return true;
 
-    // mutate state
     if (record->event.pressed) {
-        socd_state[dir] = SOCD_ACTIVE;
-        for (uint8_t i = 0; i < SOCD_DIR_COUNT; i++) {
-            if (i != dir && socd_state[i] != SOCD_FREE) {
-                socd_state[i] = SOCD_STALE;
-            }
-        }
+        socd_apply_press((uint8_t)dir, keycode);
     } else {
-        socd_state[dir] = SOCD_FREE;
-    }
-
-    // resolve active direction
-    socd_dir_t new_active = SOCD_DIR_COUNT;
-    for (uint8_t i = 0; i < SOCD_DIR_COUNT; i++) {
-        if (socd_state[i] == SOCD_ACTIVE) { new_active = i; break; }
-    }
-
-    // sync to host
-    if (new_active != socd_registered_dir) {
-        if (socd_registered_dir < SOCD_DIR_COUNT) {
-            unregister_code(socd_dir_to_kc[socd_registered_dir]);
+        // if releasing a direction that is already FREE, the press occurred
+        // before SOCD was enabled or during a layout toggle. pass the release
+        // through to QMK to prevent unintended behavior.
+        if (socd_state[dir] == SOCD_FREE) {
+            return true;
         }
-        if (new_active < SOCD_DIR_COUNT) {
-            register_code(socd_dir_to_kc[new_active]);
-        }
-        socd_registered_dir = new_active;
+        socd_apply_release((uint8_t)dir);
     }
 
+    socd_resolve_and_sync();
     return false;
 }
