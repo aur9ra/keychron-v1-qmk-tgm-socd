@@ -4,12 +4,23 @@ QMK firmware implementing hardware-level 4-way SOCD (Simultaneous Opposing Cardi
 
 ## Context
 
-On a keyboard, pressing left+down simultaneously is trivial, but impossible on a physical 4-way joystick. The arcade game receives a diagonal and behaves incorrectly. This firmware resolves diagonal inputs with stubborn SOCD logic, the last direction pressed wins, and suppressed directions do **not** re-fire on release.
+On a keyboard, pressing opposing or diagonal keys simultaneously is trivial, but impossible on a physical joystick. In arcade games, diagonal inputs can cause unintended, game-breaking behavior. This firmware resolves opposing/diagonal inputs via a flexible SOCD state machine operating in two runtime-toggleable axis modes:
 
-- Hold left, press down → only down active, left marked stale
-- Release down → left is still held but stale, so nothing fires. The player must release and re-press left to reactivate it (matches a physical 4-way gate returning to neutral)
+### 1. 4-way Mode (Default)
 
-Without stale suppression and an improper SOCD, a keyboard player would produce an unintended "second input" that stick players cannot replicate. This SOCD prevents that.
+Emulates a strict physical 4-way joystick gate. At most one direction is active. Any new directional press makes all other held directions permanently `STALE`. They will not re-fire on release; the player must fully release and re-press them.
+
+- **Example**: Hold Left, press Down → Down is `ACTIVE`, Left becomes `STALE`.
+- **Example**: Release Down → Left is still held but `STALE`, returning inputs to neutral. You must lift and re-press Left to reactivate it.
+
+### 2. 2-way Mode
+
+Allows cross-axis (diagonal) inputs while preventing opposing (same-axis) conflicts.
+
+- **Same-Axis (L/R, U/D)**: Conflicting presses permanently stale each other (requires release and re-press).
+- **Cross-Axis (L/D, R/U, etc.)**: The cross-axis press temporarily suppresses the existing hold (`SUPPRESSED`). When the active key is released, the suppressed direction automatically recovers and becomes `ACTIVE` again.
+- **Example**: Hold Left, press Down → Down is `ACTIVE`, Left becomes `SUPPRESSED`.
+- **Example**: Release Down → Left automatically recovers and becomes `ACTIVE` again.
 
 ## Setup Guide
 
@@ -125,11 +136,18 @@ https://docs.qmk.fm/keycodes - UI version at https://yanfali.github.io/keycodes/
 
 ### 6. Integration Points
 
-In your keymap's `config.h`, define the toggle keycode:
+In your keymap's `config.h`, define the custom toggle keycodes:
 
 ```c
 #pragma once
+// Fn + RightCtrl toggles SOCD cleaning on/off
 #define SOCD_TOGGLE_KEYCODE QK_KB_4
+
+// Fn + Space toggles between SOCD layouts (mode 0 vs mode 1)
+#define SOCD_INPUT_MODE_TOGGLE_KEYCODE QK_KB_5
+
+// Fn + Down toggles between 4-way and 2-way axis modes
+#define SOCD_AXIS_MODE_KEYCODE QK_KB_6
 ```
 
 Two hooks in `keymap.c` connect the SOCD functionality:
@@ -142,15 +160,28 @@ void keyboard_post_init_user(void) {
 }
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
-    if (record->event.pressed && keycode == SOCD_TOGGLE_KEYCODE) {
-        socd_toggle();
-        return false;
+    switch (keycode) {
+        case SOCD_TOGGLE_KEYCODE:
+            if (record->event.pressed) {
+                socd_toggle();
+            }
+            return false;
+        case SOCD_INPUT_MODE_TOGGLE_KEYCODE:
+            if (record->event.pressed) {
+                socd_toggle_input_mode();
+            }
+            return false;
+        case SOCD_AXIS_MODE_KEYCODE:
+            if (record->event.pressed) {
+                socd_toggle_axis_mode();
+            }
+            return false;
     }
     return socd_process(keycode, record);
 }
 ```
 
-Place `SOCD_TOGGLE_KEYCODE` on any layer in your keymap.
+Place these keycodes on any layer in your keymap (e.g. your Fn layer).
 
 ### 7. Build & Flash
 

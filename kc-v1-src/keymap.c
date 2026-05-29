@@ -1,10 +1,11 @@
-// Keychron V1 ANSI Encoder — TGM 4-Way SOCD Keymap
+// Keychron V1 ANSI Encoder - TGM SOCD Keymap
 //
 // This keymap is based on the stock Keychron V1 default keymap with:
-// 4-way SOCD resolver (socd.c), "last input wins" across all directions
+// SOCD resolver (socd.c) - 4-way and 2-way axis modes, toggleable at runtime
 // VIA support (VIA_ENABLE) for GUI remapping
 // SOCD toggle via Fn + RightCtrl (on both Mac and Windows FN layers)
 // Input mode toggle via Fn + Space
+// Axis mode toggle via Fn + Down (4-way ↔ 2-way)
 //
 // Arrow key positions (standard ANSI bottom-right):
 // KC_UP    = row 4, col 14
@@ -52,15 +53,16 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
     // ---- macOS Fn (layer 1) ----
     // Fn held: F-keys, full RGB controls, NKRO toggle.
-    // SOCD_TOGGLE_KEYCODE at RightCtrl position  = Fn + RightCtrl toggles SOCD.
-    // SOCD_INPUT_MODE_TOGGLE_KEYCODE at Space position = Fn + Space toggles input mode.
+    // SOCD_TOGGLE_KEYCODE at RightCtrl = Fn + RightCtrl toggles SOCD on/off.
+    // SOCD_INPUT_MODE_TOGGLE_KEYCODE at Space = Fn + Space toggles input mode.
+    // SOCD_AXIS_MODE_KEYCODE at Down = Fn + Down toggles 4-way ↔ 2-way axis mode.
     [MAC_FN] = LAYOUT_ansi_82(
         _______,  KC_F1,    KC_F2,    KC_F3,    KC_F4,    KC_F5,    KC_F6,    KC_F7,    KC_F8,    KC_F9,    KC_F10,   KC_F11,     KC_F12,   _______,            _______,
         _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,    _______,  _______,            _______,
         RM_TOGG,  RM_NEXT,  RM_VALU,  RM_HUEU,  RM_SATU,  RM_SPDU,  _______,  _______,  _______,  _______,  _______,  _______,    _______,  _______,            _______,
         _______,  RM_PREV,  RM_VALD,  RM_HUED,  RM_SATD,  RM_SPDD,  _______,  _______,  _______,  _______,  _______,  _______,              _______,            _______,
         _______,            _______,  _______,  _______,  _______,  _______,  NK_TOGG,  _______,  _______,  _______,  _______,              _______,  _______,
-        _______,  _______,  _______,              SOCD_INPUT_MODE_TOGGLE_KEYCODE,              _______,  _______,    SOCD_TOGGLE_KEYCODE,_______,  _______,  _______),
+        _______,  _______,  _______,              SOCD_INPUT_MODE_TOGGLE_KEYCODE,              _______,  _______,    SOCD_TOGGLE_KEYCODE,_______,  SOCD_AXIS_MODE_KEYCODE,_______),
 
     // ---- Windows Base (layer 2) ----
     // F-row: F1-F12 as Win-standard function keys.
@@ -75,15 +77,16 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
     // ---- Windows Fn (layer 3) ----
     // Fn held: media controls on F-row, full RGB controls, NKRO toggle.
-    // SOCD_TOGGLE_KEYCODE at RightCtrl position  = Fn + RightCtrl toggles SOCD.
-    // SOCD_INPUT_MODE_TOGGLE_KEYCODE at Space position = Fn + Space toggles input mode.
+    // SOCD_TOGGLE_KEYCODE at RightCtrl = Fn + RightCtrl toggles SOCD on/off.
+    // SOCD_INPUT_MODE_TOGGLE_KEYCODE at Space = Fn + Space toggles input mode.
+    // SOCD_AXIS_MODE_KEYCODE at Down = Fn + Down toggles 4-way ↔ 2-way axis mode.
     [WIN_FN] = LAYOUT_ansi_82(
         _______,  KC_BRID,  KC_BRIU,  KC_TASK,  KC_FLXP,  RM_VALD,  RM_VALU,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,    KC_VOLU,  _______,            _______,
         _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,    _______,  _______,            _______,
         RM_TOGG,  RM_NEXT,  RM_VALU,  RM_HUEU,  RM_SATU,  RM_SPDU,  _______,  _______,  _______,  _______,  _______,  _______,    _______,  _______,            _______,
         _______,  RM_PREV,  RM_VALD,  RM_HUED,  RM_SATD,  RM_SPDD,  _______,  _______,  _______,  _______,  _______,  _______,              _______,            _______,
         _______,            _______,  _______,  _______,  _______,  _______,  NK_TOGG,  _______,  _______,  _______,  _______,              _______,  _______,
-        _______,  _______,  _______,              SOCD_INPUT_MODE_TOGGLE_KEYCODE,              _______,  _______,    SOCD_TOGGLE_KEYCODE,_______,  _______,  _______),
+        _______,  _______,  _______,              SOCD_INPUT_MODE_TOGGLE_KEYCODE,              _______,  _______,    SOCD_TOGGLE_KEYCODE,_______,  SOCD_AXIS_MODE_KEYCODE,_______),
 };
 
 // ---- encoder (knob) mappings ----
@@ -107,7 +110,8 @@ void keyboard_post_init_user(void) {
 // ---- key processing ----
 // 1. If the key is SOCD_TOGGLE_KEYCODE (on press): toggle SOCD on/off.
 // 2. If the key is SOCD_INPUT_MODE_TOGGLE_KEYCODE (on press): toggle input mode.
-// 3. Otherwise: pass through socd_process() which intercepts tracked
+// 3. If the key is SOCD_AXIS_MODE_KEYCODE (on press): toggle 4-way ↔ 2-way.
+// 4. Otherwise: pass through socd_process() which intercepts tracked
 //    direction keys when SOCD is enabled.
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     switch (keycode) {
@@ -119,6 +123,11 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
         case SOCD_INPUT_MODE_TOGGLE_KEYCODE:
             if (record->event.pressed) {
                 socd_toggle_input_mode();
+            }
+            return false;
+        case SOCD_AXIS_MODE_KEYCODE:
+            if (record->event.pressed) {
+                socd_toggle_axis_mode();
             }
             return false;
     }

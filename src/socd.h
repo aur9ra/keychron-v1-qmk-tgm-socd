@@ -1,10 +1,14 @@
-// TGM 4-Way SOCD (Simultaneous Opposing Cardinal Directions) Resolver
+// TGM SOCD (Simultaneous Opposing Cardinal Directions) Resolver
 //
-// each cardinal direction is in one of three states:
-// FREE (not held), ACTIVE (held, not stale), or STALE (held, overridden).
-// at most one direction is ACTIVE at any time. pressing a direction
-// marks all other held directions STALE, they cannot fire until the
-// player fully releases and re-presses, matching a physical 4-way stick
+// Supports two axis modes (toggleable at runtime):
+//   4-WAY (default): all opposing directions permanently stale
+//   2-WAY: cross-axis overrides are temporary, those directions resume
+//
+// each cardinal direction is in one of four states:
+// FREE (not held), ACTIVE (held, not stale), STALE (held, overridden by
+// same-axis rival; dead), or SUPPRESSED (held, overridden by cross-axis
+// rival; resumes when cross-axis direction is released in 2-way mode).
+// at most one direction is ACTIVE at any time.
 //
 // two input modes define which keycodes map to each direction.
 // toggle between modes at runtime with socd_toggle_input_mode().
@@ -14,6 +18,7 @@
 //   - socd_process(kc, r)      from process_record_user()
 //   - socd_toggle()            bound to a key or layer combo
 //   - socd_toggle_input_mode() bound to a key or layer combo
+//   - socd_toggle_axis_mode()  bound to a key or layer combo
 
 #pragma once
 
@@ -35,5 +40,8 @@ void     socd_set_enabled(bool enabled);
 void     socd_toggle(void);
 void     socd_toggle_input_mode(void);
 uint8_t  socd_get_input_mode(void);
+bool     socd_get_axis_mode(void);
+void     socd_set_axis_mode(bool axis_mode);
+void     socd_toggle_axis_mode(void);
 uint16_t socd_get_dir_kc(socd_dir_t dir);
 bool     socd_process(uint16_t keycode, keyrecord_t *record);
