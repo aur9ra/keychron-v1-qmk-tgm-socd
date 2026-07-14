@@ -2,9 +2,9 @@
 
 QMK firmware implementing hardware-level 4-way SOCD (Simultaneous Opposing Cardinal Directions) resolution. Designed for arcade games requiring a 4-way stick, specifically the Tetris: The Grand Master series, but this will work for any game where diagonal keyboard input causes incorrect behavior.
 
-## Context
+## Context (why does this exist)
 
-On a keyboard, pressing opposing or diagonal keys simultaneously is trivial, but impossible on a physical joystick. In arcade games, diagonal inputs can cause unintended, game-breaking behavior. This firmware resolves opposing/diagonal inputs via a flexible SOCD state machine operating in two runtime-toggleable axis modes:
+On a keyboard, pressing opposing or diagonal keys simultaneously is trivial, but impossible on a physical joystick. In arcade games, diagonal inputs can cause unintended, game-breaking behavior. This firmware resolves opposing/diagonal inputs via a flexible SOCD state machine.
 
 ### 1. 4-way Mode (Default)
 
@@ -26,11 +26,11 @@ Allows cross-axis (diagonal) inputs while preventing opposing (same-axis) confli
 
 When using the provided Keychron V1 keymap (`kc-v1-src`), the SOCD resolver is controlled via the following keyboard shortcuts:
 
-| Action                 | Shortcut          | Description                                                                                                                                                          |
-| ---------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Toggle SOCD On/Off** | `Fn + RightCtrl`  | Enable or disable SOCD filtering.                                                                                                                                    |
-| **Toggle Input Mode**  | `Fn + Space`      | Switch layout mode: Mode 0 ↔ Mode 1.                                                                                                                                 |
-| **Toggle Axis Mode**   | `Fn + Down Arrow` | Switch SOCD behavior: 4-way (emulate strict physical gate, reccomended for TGM1-3) ↔ 2-way (allow cross-axis/diagonals, reccomended for TGM4 or other modern games). |
+| Action                 | Shortcut          | Description                                                                                                                                                            |
+| ---------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Toggle SOCD On/Off** | `Fn + RightCtrl`  | Enable or disable SOCD filtering.                                                                                                                                      |
+| **Toggle Input Mode**  | `Fn + Space`      | Switch layout mode between Mode 0 and Mode 1.                                                                                                                          |
+| **Toggle Axis Mode**   | `Fn + Down Arrow` | Switch SOCD behavior between 4-way (emulate strict physical gate, recommended for TGM1-3) and 2-way (allow cross-axis/diagonals, recommended for modern Tetris games). |
 
 ## Setup Guide
 
@@ -109,8 +109,7 @@ the stock layout, which you'll customize in the following steps.
 
 ### 4. Link SOCD Functionality
 
-Copy `socd.h` and `socd.c` from `src/` in this repository into your keymap directory in the QMK checkout. They are
-keyboard-agnostic, no per-board changes needed.
+Copy `socd.h` and `socd.c` from `src/` in this repository into your keymap directory in the QMK checkout. The core SOCD logic requires no per-keyboard changes. You will configure your specific keybinds in the next step.
 
 Add to your keymap's `rules.mk`:
 
@@ -126,23 +125,17 @@ Add to your keymap's `keymap.c`:
 
 ### 5. Configure Keybinds
 
-By default the SOCD functionality intercepts the four arrow keys and spacebar:
+The SOCD resolver recognizes keys by their HID keycode, not physical matrix position. Two input modes (for easy switching between World Rule / Classic Rule control schemes) are defined in `socd.c` (in your keymap directory).
 
-```c
-// primary keycodes per direction
-static const uint16_t socd_dir_to_kc[SOCD_DIR_COUNT] = {
-    KC_UP, KC_DOWN, KC_LEFT, KC_RIGHT
-};
+    static const uint16_t socd_mode_keycodes[2][SOCD_DIR_COUNT] = {
+        { KC_UP,   KC_DOWN, KC_LEFT, KC_RIGHT },  // mode 0
+        { KC_SPC,  KC_DOWN, KC_LEFT, KC_RIGHT },  // mode 1
+    };
 
-// alias keycodes per direction
-// KC_NO means no alias for that direction.
-static const uint16_t socd_dir_alias[SOCD_DIR_COUNT] = {
-    KC_SPC, KC_NO, KC_NO, KC_NO
-};
-```
+Edit this table to match your preferred control scheme. You can toggle between these modes at runtime. By default, this is mapped to `Fn + Space`, though if you'd like to change this binding, see Step 6.
 
-Edit these arrays in `src/socd.c` to match your control scheme. Keycode reference:
-https://docs.qmk.fm/keycodes - UI version at https://yanfali.github.io/keycodes/
+Keycode reference: https://docs.qmk.fm/keycodes, UI version at
+https://yanfali.github.io/keycodes/
 
 ### 6. Integration Points
 
@@ -163,8 +156,6 @@ In your keymap's `config.h`, define the custom toggle keycodes:
 Two hooks in `keymap.c` connect the SOCD functionality:
 
 ```c
-#include "socd.h"
-
 void keyboard_post_init_user(void) {
     socd_init();
 }
@@ -191,7 +182,7 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 }
 ```
 
-Place these keycodes on any layer in your keymap (e.g. your Fn layer).
+I recommend placing these keycodes on a secondary layer (like an Fn or MO(1) layer) rather than your base layer, as accidental triggers can disrupt gameplay input or normally intended input.
 
 ### 7. (Optional) LED Indicators
 
@@ -214,6 +205,8 @@ To integrate this:
 ### 8. Build & Flash
 
 `./mv.sh` prints the exact commands to run after copying files.
+
+> **Note:** mv.sh requires .env configuration. See the Quick Start section below for setup instructions.
 
 Or run directly from your QMK checkout:
 
@@ -254,8 +247,7 @@ keyboards/keychron/v1/ansi_encoder/keymaps/tgm_socd/
 ## VIA Integration
 
 `VIA_ENABLE = yes` is set in `rules.mk`. The SOCD module intercepts
-directional keys by keycode (`KC_UP`, `KC_DOWN`, `KC_LEFT`,
-`KC_RIGHT`, `KC_SPC`), not by physical matrix position. You can
+directional keys by keycode (as defined in the socd_mode_keycodes table in socd.c, see Step 5), not by physical matrix position. You can
 remap the arrow keys (as well as the SOCD_TOGGLE_KEYCODE) anywhere
 in VIA and the SOCD resolver will continue to follow the remap.
 
