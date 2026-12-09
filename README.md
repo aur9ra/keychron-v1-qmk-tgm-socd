@@ -109,7 +109,7 @@ the stock layout, which you'll customize in the following steps.
 
 ### 4. Link SOCD Functionality
 
-Copy `socd.h` and `socd.c` from `src/` in this repository into your keymap directory in the QMK checkout. The core SOCD logic requires no per-keyboard changes. You will configure your specific keybinds in the next step.
+Copy `socd.h`, `socd.c`, and `socd_keybinds.h` from `src/` in this repository into your keymap directory in the QMK checkout. `socd_keybinds.h` contains the compile-time input and output keycode tables; `socd.c` contains the SOCD state machine that uses them. The core logic requires no per-keyboard changes. You will configure your keybinds in the next step.
 
 Add to your keymap's `rules.mk`:
 
@@ -125,14 +125,25 @@ Add to your keymap's `keymap.c`:
 
 ### 5. Configure Keybinds
 
-The SOCD resolver recognizes keys by their HID keycode, not physical matrix position. Two input modes (for easy switching between World Rule / Classic Rule control schemes) are defined in `socd.c` (in your keymap directory).
+The SOCD resolver recognizes keys by their HID keycode, not physical matrix position. The input and output tables are defined in `socd_keybinds.h` in your keymap directory. Table columns are ordered `UP`, `DOWN`, `LEFT`, `RIGHT`, matching `socd_dir_t`; rows correspond to the input mode selected by the runtime mode toggle.
 
-    static const uint16_t socd_mode_keycodes[2][SOCD_DIR_COUNT] = {
-        { KC_UP,   KC_DOWN, KC_LEFT, KC_RIGHT },  // mode 0
-        { KC_SPC,  KC_DOWN, KC_LEFT, KC_RIGHT },  // mode 1
-    };
+```c
+static const uint16_t socd_input_keycodes[2][SOCD_DIR_COUNT] = {
+    { KC_UP,  KC_DOWN, KC_LEFT, KC_RIGHT },  // mode 0: all arrows
+    { KC_SPC, KC_DOWN, KC_LEFT, KC_RIGHT },  // mode 1: space = UP
+};
 
-Edit this table to match your preferred control scheme. You can toggle between these modes at runtime. By default, this is mapped to `Fn + Space`, though if you'd like to change this binding, see Step 6.
+static const uint16_t socd_output_keycodes[2][SOCD_DIR_COUNT] = {
+    { KC_I, KC_K, KC_J, KC_L },  // mode 0: UP, DOWN, LEFT, RIGHT
+    { KC_I, KC_K, KC_J, KC_L },  // mode 1: same output mapping
+};
+```
+
+Mode 0 matches all four arrow keys as directional input. Mode 1 matches `KC_SPC` as UP and the arrow keys as DOWN, LEFT, and RIGHT. `Fn + Space` selects the input-table row; the output rows are currently identical in both modes and emit the standard IJKL cross: UP=`KC_I`, DOWN=`KC_K`, LEFT=`KC_J`, RIGHT=`KC_L`.
+
+Because synthetic output shares the keyboard's HID report with physical keys, while SOCD is active avoid holding or typing the key that matches the active output. Toggle SOCD off for normal typing.
+
+To change the input or output keybinds, edit the corresponding table in `socd_keybinds.h`. The default mode toggle is mapped to `Fn + Space`; to change this binding, see Step 6.
 
 Keycode reference: https://docs.qmk.fm/keycodes, UI version at
 https://yanfali.github.io/keycodes/
@@ -146,7 +157,8 @@ In your keymap's `config.h`, define the custom toggle keycodes:
 // Fn + RightCtrl toggles SOCD cleaning on/off
 #define SOCD_TOGGLE_KEYCODE QK_KB_4
 
-// Fn + Space toggles between SOCD layouts (mode 0 vs mode 1)
+// Fn + Space selects the input row in socd_keybinds.h (mode 0 vs mode 1).
+// Host output is mapped separately by socd_output_keycodes in that header.
 #define SOCD_INPUT_MODE_TOGGLE_KEYCODE QK_KB_5
 
 // Fn + Down toggles between 4-way and 2-way axis modes
@@ -240,6 +252,7 @@ keyboards/keychron/v1/ansi_encoder/keymaps/tgm_socd/
 ├── rules.mk                 — Feature flags (VIA, extra source files)
 ├── socd_rgb_indicators.h    — SOCD RGB API
 ├── socd_rgb_indicators.c    — SOCD RGB Implementation
+├── socd_keybinds.h          — input/output keycode tables
 ├── socd.h                   — SOCD resolver API
 └── socd.c                   — SOCD resolver implementation
 ```
@@ -247,9 +260,13 @@ keyboards/keychron/v1/ansi_encoder/keymaps/tgm_socd/
 ## VIA Integration
 
 `VIA_ENABLE = yes` is set in `rules.mk`. The SOCD module intercepts
-directional keys by keycode (as defined in the socd_mode_keycodes table in socd.c, see Step 5), not by physical matrix position. You can
-remap the arrow keys (as well as the SOCD_TOGGLE_KEYCODE) anywhere
-in VIA and the SOCD resolver will continue to follow the remap.
+directional keys by keycode, not by physical matrix position. Input
+interception follows `socd_input_keycodes`, and host emission follows
+`socd_output_keycodes`; both tables are in `socd_keybinds.h` (see Step 5).
+You can remap the arrow keys (as well as the `SOCD_TOGGLE_KEYCODE`) anywhere
+in VIA and the SOCD resolver will continue to follow the remap. While SOCD is
+active, avoid holding or typing keys equal to the active synthetic output;
+toggle SOCD off for normal typing.
 
 ## License
 

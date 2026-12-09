@@ -21,11 +21,12 @@
 // SOCD_SUPPRESSED - held but overridden by cross-axis active; resumes when
 //                    the cross-axis direction is released (2-way mode only)
 //
-// two input modes are defined at compile time in socd_mode_keycodes[][]
-// toggle between them at runtime via socd_toggle_input_mode()
+// two input modes are defined at compile time in socd_keybinds.h: one table
+// maps input keycodes to directions, another maps directions to host output.
+// toggle between modes at runtime via socd_toggle_input_mode()
 
 #include "socd.h"
-#include "quantum.h"
+#include "socd_keybinds.h"
 
 // ---------------------------------------------------------------------------
 // per-direction state
@@ -48,19 +49,14 @@ static socd_dir_state_t socd_state[SOCD_DIR_COUNT];
 static uint16_t socd_registered_kc = KC_NO;
 
 // ---------------------------------------------------------------------------
-// input modes: configurable keycode sets
+// direction tables
+//
+// input and output keycodes live in socd_keybinds.h. this file only wires the
+// direction state machine to those tables.
 //
 // keycode reference: https://docs.qmk.fm/keycodes
 //                    https://yanfali.github.io/keycodes/
 // ---------------------------------------------------------------------------
-
-// mode 0: standard arrow keys
-// mode 1: space (up) + arrows (down/left/right)
-// add or edit modes here to change available keybindings
-static const uint16_t socd_mode_keycodes[2][SOCD_DIR_COUNT] = {
-    { KC_UP,   KC_DOWN, KC_LEFT, KC_RIGHT },  // mode 0
-    { KC_SPC,  KC_DOWN, KC_LEFT, KC_RIGHT },  // mode 1
-};
 
 // axis group for each direction: 0 = vertical (UP/DOWN), 1 = horizontal (LEFT/RIGHT)
 // used in 2-way mode to classify same-axis vs cross-axis rivals.
@@ -76,9 +72,9 @@ static const uint8_t socd_dir_axis[SOCD_DIR_COUNT] = {
 static uint8_t socd_input_mode = 0;
 
 static int8_t socd_kc_to_dir(uint16_t keycode) {
-    const uint16_t *mode = socd_mode_keycodes[socd_input_mode];
+    const uint16_t *inputs = socd_input_keycodes[socd_input_mode];
     for (uint8_t i = 0; i < SOCD_DIR_COUNT; i++) {
-        if (keycode == mode[i]) return (int8_t)i;
+        if (keycode == inputs[i]) return (int8_t)i;
     }
     return -1;
 }
@@ -132,13 +128,14 @@ static void socd_apply_release(uint8_t dir) {
 }
 
 // find the active direction (if any) and sync to host.
-// keycode is read from the compile-time mode table: always authoritative,
-// no per-direction keycode tracking needed.
+// the active direction selects its host keycode from the output table, so
+// input matching and emitted output stay independent. the table is always
+// authoritative; no per-direction keycode tracking is needed.
 static void socd_resolve_and_sync(void) {
     uint16_t new_kc = KC_NO;
     for (uint8_t i = 0; i < SOCD_DIR_COUNT; i++) {
         if (socd_state[i] == SOCD_ACTIVE) {
-            new_kc = socd_mode_keycodes[socd_input_mode][i];
+            new_kc = socd_output_keycodes[socd_input_mode][i];
             break;
         }
     }
@@ -203,11 +200,6 @@ void socd_set_axis_mode(bool axis_mode) {
 
 void socd_toggle_axis_mode(void) {
     socd_set_axis_mode(!socd_axis_mode);
-}
-
-uint16_t socd_get_dir_kc(socd_dir_t dir) {
-    if (dir >= SOCD_DIR_COUNT) return KC_NO;
-    return socd_mode_keycodes[socd_input_mode][dir];
 }
 
 // ---------------------------------------------------------------------------

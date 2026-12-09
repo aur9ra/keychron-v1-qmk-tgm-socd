@@ -43,5 +43,4 @@ uint8_t  socd_get_input_mode(void);
 bool     socd_get_axis_mode(void);
 void     socd_set_axis_mode(bool axis_mode);
 void     socd_toggle_axis_mode(void);
-uint16_t socd_get_dir_kc(socd_dir_t dir);
 bool     socd_process(uint16_t keycode, keyrecord_t *record);

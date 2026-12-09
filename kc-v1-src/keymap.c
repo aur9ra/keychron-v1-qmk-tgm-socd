@@ -13,9 +13,12 @@
 // KC_DOWN  = row 5, col 14
 // KC_RGHT  = row 5, col 15
 //
-// SOCD intercepts direction keycodes based on the active input mode:
+// SOCD intercepts direction input keycodes from socd_input_keycodes in
+// socd_keybinds.h, using the row selected by the active input mode:
 //   mode 0: KC_UP, KC_DOWN, KC_LEFT, KC_RIGHT
 //   mode 1: KC_SPC, KC_DOWN, KC_LEFT, KC_RIGHT
+// the mode toggle selects the input row; socd_output_keycodes in the same
+// header maps directions to host output (UP=I, DOWN=K, LEFT=J, RIGHT=L).
 // untracked keys pass through normally
 //
 // Layers:
@@ -54,7 +57,8 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     // ---- macOS Fn (layer 1) ----
     // Fn held: F-keys, full RGB controls, NKRO toggle.
     // SOCD_TOGGLE_KEYCODE at RightCtrl = Fn + RightCtrl toggles SOCD on/off.
-    // SOCD_INPUT_MODE_TOGGLE_KEYCODE at Space = Fn + Space toggles input mode.
+    // SOCD_INPUT_MODE_TOGGLE_KEYCODE at Space = Fn + Space selects the input
+    // row in socd_keybinds.h; output comes from socd_output_keycodes there.
     // SOCD_AXIS_MODE_KEYCODE at Down = Fn + Down toggles 4-way ↔ 2-way axis mode.
     [MAC_FN] = LAYOUT_ansi_82(
         _______,  KC_F1,    KC_F2,    KC_F3,    KC_F4,    KC_F5,    KC_F6,    KC_F7,    KC_F8,    KC_F9,    KC_F10,   KC_F11,     KC_F12,   _______,            _______,
@@ -78,7 +82,8 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     // ---- Windows Fn (layer 3) ----
     // Fn held: media controls on F-row, full RGB controls, NKRO toggle.
     // SOCD_TOGGLE_KEYCODE at RightCtrl = Fn + RightCtrl toggles SOCD on/off.
-    // SOCD_INPUT_MODE_TOGGLE_KEYCODE at Space = Fn + Space toggles input mode.
+    // SOCD_INPUT_MODE_TOGGLE_KEYCODE at Space = Fn + Space selects the input
+    // row in socd_keybinds.h; output comes from socd_output_keycodes there.
     // SOCD_AXIS_MODE_KEYCODE at Down = Fn + Down toggles 4-way ↔ 2-way axis mode.
     [WIN_FN] = LAYOUT_ansi_82(
         _______,  KC_BRID,  KC_BRIU,  KC_TASK,  KC_FLXP,  RM_VALD,  RM_VALU,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,    KC_VOLU,  _______,            _______,
