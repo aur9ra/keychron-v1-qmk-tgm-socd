@@ -28,8 +28,8 @@ cp "$SCRIPT_DIR"/"$KB_SRC"/config.h \
   "$SCRIPT_DIR"/src/socd.h \
   "$SCRIPT_DIR"/src/socd_keybinds.h \
   "$KEYMAP_DIR/"
-echo "Files successfully copied to $KEYMAP_DIR."
-echo "Run from your QMK checkout to compile/flash:"
+echo "files successfully copied to $KEYMAP_DIR :)"
+echo "run from your QMK checkout to compile/flash:"
 echo ""
 echo "cd $QMK_DIR"
 echo "qmk compile -kb $KEYBOARD_PATH -km tgm_socd"
