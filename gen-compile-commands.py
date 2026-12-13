@@ -7,8 +7,9 @@ Generate QMK's database first:
 
 Then run this script from this repository.
 
-The three QMK translation units are remapped onto this repo:
+The four QMK translation units are remapped onto this repo:
 
+    src/socd_resolver.c                          <- keymaps/tgm_socd/socd_resolver.c
     src/interface/socd.c                         <- keymaps/tgm_socd/socd.c
     keyboards/keychron-v1/socd_rgb_indicators.c  <- keymaps/tgm_socd/socd_rgb_indicators.c
     keyboards/keychron-v1/keymap.c               <- quantum/keymap_introspection.c
@@ -126,6 +127,10 @@ def main():
 
     mappings = [
         SourceMapping(
+            qmk_file=f"{keymap_dir}/socd_resolver.c",
+            local_file=REPO / "src" / "socd_resolver.c",
+        ),
+        SourceMapping(
             qmk_file=f"{keymap_dir}/socd.c",
             local_file=REPO / "src" / "interface" / "socd.c",
         ),
@@ -154,8 +159,9 @@ def main():
         )
         if str(mapping.local_file) not in args:
             die(f"failed to rewrite source argument for {mapping.qmk_file}")
-        # prioritize local headers over QMK's copies
-        args[1:1] = [f"-I{REPO / 'src' / 'interface'}", f"-I{REPO / kb_src}"]
+        # prioritize local headers over QMK's copies; -I src lets the
+        # adapter in src/interface include the resolver headers from src/
+        args[1:1] = [f"-I{REPO / 'src'}", f"-I{REPO / 'src' / 'interface'}", f"-I{REPO / kb_src}"]
         entries.append(
             {
                 "directory": template["directory"],

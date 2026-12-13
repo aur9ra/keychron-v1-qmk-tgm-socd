@@ -109,11 +109,12 @@ the stock layout, which you'll customize in the following steps.
 
 ### 4. Link SOCD Functionality
 
-Copy `socd.h`, `socd.c`, and `socd_keybinds.h` from `src/interface/` in this repository into your keymap directory in the QMK checkout. `socd_keybinds.h` contains the compile-time input and output keycode tables; `socd.c` contains the SOCD state machine that uses them. The core logic requires no per-keyboard changes. You will configure your keybinds in the next step.
+Copy `socd.h`, `socd.c`, and `socd_keybinds.h` from `src/interface/`, and `socd_resolver.h` and `socd_resolver.c` from `src/` in this repository into your keymap directory in the QMK checkout (the installed keymap is flat; both source directories collapse into it). `socd_keybinds.h` contains the compile-time input and output keycode tables. `socd_resolver.c` contains the QMK-free direction state machine, and `socd.c` is the small QMK adapter that maps keycodes, handles pass-through, and calls `register_code` / `unregister_code`. The core logic requires no per-keyboard changes. You will configure your keybinds in the next step.
 
 Add to your keymap's `rules.mk`:
 
 ```mk
+SRC += socd_resolver.c
 SRC += socd.c
 ```
 
@@ -253,8 +254,10 @@ keyboards/keychron/v1/ansi_encoder/keymaps/tgm_socd/
 ├── socd_rgb_indicators.h    — SOCD RGB API
 ├── socd_rgb_indicators.c    — SOCD RGB Implementation
 ├── socd_keybinds.h          — input/output keycode tables
-├── socd.h                   — SOCD resolver API
-└── socd.c                   — SOCD resolver implementation
+├── socd_resolver.h          — QMK-free resolver API
+├── socd_resolver.c          — QMK-free resolver state machine
+├── socd.h                   — QMK adapter API
+└── socd.c                   — QMK adapter, keycode mapping, host output
 ```
 
 ## VIA Integration

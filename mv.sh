@@ -31,6 +31,8 @@ cp "$SCRIPT_DIR"/"$KB_SRC"/config.h \
   "$SCRIPT_DIR"/"$KB_SRC"/socd_rgb_indicators.h \
   "$SCRIPT_DIR"/src/interface/socd.c \
   "$SCRIPT_DIR"/src/interface/socd.h \
+  "$SCRIPT_DIR"/src/socd_resolver.c \
+  "$SCRIPT_DIR"/src/socd_resolver.h \
   "$SCRIPT_DIR"/src/interface/socd_keybinds.h \
   "$KEYMAP_DIR/"
 echo "files successfully copied to $KEYMAP_DIR :)"

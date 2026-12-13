@@ -9,6 +9,7 @@
 
 #include <stdint.h>
 #include "quantum.h"
+#include "socd_resolver.h"
 #include "socd.h"
 
 // keycodes socd intercepts as directional input, per input mode
