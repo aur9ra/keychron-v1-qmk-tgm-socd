@@ -17,7 +17,11 @@ if [ -z "${QMK_DIR:-}" ]; then
 fi
 
 KEYBOARD_PATH="${KEYBOARD_PATH:-keychron/v1/ansi_encoder}"
-KB_SRC="${KB_SRC:-kc-v1-src}"
+KB_SRC="${KB_SRC:-keyboards/keychron-v1}"
+# resolve the pre-rename layout: a .env from before the move still says kc-v1-src
+if [ "$KB_SRC" = "kc-v1-src" ] && [ ! -d "$SCRIPT_DIR/$KB_SRC" ]; then
+  KB_SRC="keyboards/keychron-v1"
+fi
 KEYMAP_DIR="$QMK_DIR/keyboards/$KEYBOARD_PATH/keymaps/tgm_socd"
 mkdir -p "$KEYMAP_DIR"
 cp "$SCRIPT_DIR"/"$KB_SRC"/config.h \
@@ -25,9 +29,9 @@ cp "$SCRIPT_DIR"/"$KB_SRC"/config.h \
   "$SCRIPT_DIR"/"$KB_SRC"/rules.mk \
   "$SCRIPT_DIR"/"$KB_SRC"/socd_rgb_indicators.c \
   "$SCRIPT_DIR"/"$KB_SRC"/socd_rgb_indicators.h \
-  "$SCRIPT_DIR"/src/socd.c \
-  "$SCRIPT_DIR"/src/socd.h \
-  "$SCRIPT_DIR"/src/socd_keybinds.h \
+  "$SCRIPT_DIR"/src/interface/socd.c \
+  "$SCRIPT_DIR"/src/interface/socd.h \
+  "$SCRIPT_DIR"/src/interface/socd_keybinds.h \
   "$KEYMAP_DIR/"
 echo "files successfully copied to $KEYMAP_DIR :)"
 echo "run from your QMK checkout to compile/flash:"

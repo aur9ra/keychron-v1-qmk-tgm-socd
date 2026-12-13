@@ -9,9 +9,9 @@ Then run this script from this repository.
 
 The three QMK translation units are remapped onto this repo:
 
-    src/socd.c                       <- keymaps/tgm_socd/socd.c
-    kc-v1-src/socd_rgb_indicators.c  <- keymaps/tgm_socd/socd_rgb_indicators.c
-    kc-v1-src/keymap.c               <- quantum/keymap_introspection.c
+    src/interface/socd.c                         <- keymaps/tgm_socd/socd.c
+    keyboards/keychron-v1/socd_rgb_indicators.c  <- keymaps/tgm_socd/socd_rgb_indicators.c
+    keyboards/keychron-v1/keymap.c               <- quantum/keymap_introspection.c
 
 clangd uses the local source files, headers, and config.h directly,
 without requiring synchronization with the QMK checkout after each edit.
@@ -29,7 +29,8 @@ from typing import NamedTuple, NoReturn, TypedDict
 REPO = Path(__file__).resolve().parent
 KEYMAP_NAME = "tgm_socd"
 DEFAULT_KEYBOARD_PATH = "keychron/v1/ansi_encoder"
-DEFAULT_KB_SRC = "kc-v1-src"
+DEFAULT_KB_SRC = "keyboards/keychron-v1"
+LEGACY_KB_SRC = "kc-v1-src"
 ENV_KEYS = ("QMK_DIR", "KEYBOARD_PATH", "KB_SRC")
 
 
@@ -103,6 +104,9 @@ def main():
 
     keyboard_path = env.get("KEYBOARD_PATH") or DEFAULT_KEYBOARD_PATH
     kb_src = env.get("KB_SRC") or DEFAULT_KB_SRC
+    # resolve the pre-rename layout: a .env from before the move still says kc-v1-src
+    if kb_src == LEGACY_KB_SRC and not (REPO / LEGACY_KB_SRC).is_dir():
+        kb_src = DEFAULT_KB_SRC
     keymap_dir = f"keyboards/{keyboard_path}/keymaps/{KEYMAP_NAME}"
     repo_config = REPO / kb_src / "config.h"
 
@@ -123,7 +127,7 @@ def main():
     mappings = [
         SourceMapping(
             qmk_file=f"{keymap_dir}/socd.c",
-            local_file=REPO / "src" / "socd.c",
+            local_file=REPO / "src" / "interface" / "socd.c",
         ),
         SourceMapping(
             qmk_file=f"{keymap_dir}/socd_rgb_indicators.c",
@@ -151,7 +155,7 @@ def main():
         if str(mapping.local_file) not in args:
             die(f"failed to rewrite source argument for {mapping.qmk_file}")
         # prioritize local headers over QMK's copies
-        args[1:1] = [f"-I{REPO / 'src'}", f"-I{REPO / kb_src}"]
+        args[1:1] = [f"-I{REPO / 'src' / 'interface'}", f"-I{REPO / kb_src}"]
         entries.append(
             {
                 "directory": template["directory"],

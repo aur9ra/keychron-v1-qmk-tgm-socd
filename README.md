@@ -24,7 +24,7 @@ Allows cross-axis (diagonal) inputs while preventing opposing (same-axis) confli
 
 ## Usage & Default Keybindings (Keychron V1)
 
-When using the provided Keychron V1 keymap (`kc-v1-src`), the SOCD resolver is controlled via the following keyboard shortcuts:
+When using the provided Keychron V1 keymap (`keyboards/keychron-v1`), the SOCD resolver is controlled via the following keyboard shortcuts:
 
 | Action                 | Shortcut          | Description                                                                                                                                                            |
 | ---------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -109,7 +109,7 @@ the stock layout, which you'll customize in the following steps.
 
 ### 4. Link SOCD Functionality
 
-Copy `socd.h`, `socd.c`, and `socd_keybinds.h` from `src/` in this repository into your keymap directory in the QMK checkout. `socd_keybinds.h` contains the compile-time input and output keycode tables; `socd.c` contains the SOCD state machine that uses them. The core logic requires no per-keyboard changes. You will configure your keybinds in the next step.
+Copy `socd.h`, `socd.c`, and `socd_keybinds.h` from `src/interface/` in this repository into your keymap directory in the QMK checkout. `socd_keybinds.h` contains the compile-time input and output keycode tables; `socd.c` contains the SOCD state machine that uses them. The core logic requires no per-keyboard changes. You will configure your keybinds in the next step.
 
 Add to your keymap's `rules.mk`:
 
